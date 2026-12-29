@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Valari is commonly self-hosted on a LAN or lab network over plain HTTP, so
+  cleartext traffic is permitted. System and user-installed CAs are trusted;
+  self-signed certificates require the explicit opt-in in Server settings.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,0 +1,44 @@
+# build
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+
+# local env + secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# runtime
+/.cache/
+/tmp/
+*.log
+
+# frontend
+web/node_modules/
+web/.next/
+web/out/*
+!web/out/.gitkeep
+browser-bridge/node_modules/
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/
+
+*.tsbuildinfo
+
+# local backups
+/backups/
+
+# android
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/dist/
+android/**/*.iml

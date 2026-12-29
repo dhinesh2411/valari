@@ -1,0 +1,89 @@
+name: valari
+
+# Host-backed mounts on this machine (Windows Docker Desktop + WSL2 Ubuntu):
+# POSIX bind sources (/home/operator/...) are mistranslated by Docker Desktop into
+# empty root-owned overlay dirs, so the same paths are mounted via their
+# \\wsl.localhost\<distro> UNC form, which shares correctly with the host
+# uid/gid preserved. VALARI_HOST_UNC overrides the base path. Mutable
+# opencode runtime state (share DB, state, cache) deliberately lives in named
+# volumes instead of a bind: the host opencode keeps the live sqlite DB open
+# inside the distro, and two kernels sharing one DB file over virtiofs is not
+# safe. Seed/resync those volumes from the host with
+# scripts/bootstrap-opencode-volumes.sh. See docs/RUNBOOK.md section 1.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-valari}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-valari}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-valari} -d ${POSTGRES_DB:-valari}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  valari:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        VERSION: ${VALARI_VERSION:-2.6.0}
+    restart: unless-stopped
+    # Valari is PID 1 and kills opencode process groups on task completion.
+    # The orphaned grandchildren reparent to PID 1; without an init they stay
+    # as zombies (<defunct>) for the life of the container. Docker's init
+    # (tini) reaps them.
+    init: true
+    # Linux Docker needs an explicit host alias for the host-side Playwright
+    # bridge; Docker Desktop resolves it automatically and accepts this too.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    ports:
+      - "${VALARI_PORT:-8080}:8080"
+    env_file:
+      - ../.env
+    environment:
+      VALARI_ADDR: 0.0.0.0:8080
+      VALARI_DATABASE_URL: postgres://${POSTGRES_USER:-valari}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-valari}?sslmode=disable
+      # The opencode CLI is mounted from the host (see volumes); keep the local
+      # .env value (`opencode`) for the host binary, and override it in-container.
+      VALARI_OPENCODE_BIN: /usr/local/bin/opencode
+      HOME: /home/valari
+      PATH: /opt/valari-tools:/usr/local/bin:/usr/bin:/bin
+      VALARI_SKILLS_DIRS: /skills
+      # Optional local disclosed-report DB (mounted read-only by
+      # deploy/docker-compose.h1.yml). Search is disabled when absent.
+      VALARI_H1_DB: ${VALARI_H1_DB:-/h1-brain/data/h1.db}
+    volumes:
+      # Host-backed (UNC) binds: opencode binary, config, skills, Go tools and
+      # nuclei templates are read-mostly and stay live from the host.
+      - ${VALARI_HOST_UNC:-\\wsl.localhost\Ubuntu\home\operator}\.opencode\bin\opencode:/usr/local/bin/opencode:ro
+      - ${VALARI_HOST_UNC:-\\wsl.localhost\Ubuntu\home\operator}\.config\opencode:/home/valari/.config/opencode
+      - ${VALARI_HOST_UNC:-\\wsl.localhost\Ubuntu\home\operator}\.agents\skills:/skills:ro
+      - ${VALARI_HOST_UNC:-\\wsl.localhost\Ubuntu\home\operator}\go\bin:/opt/valari-tools:ro
+      - ${VALARI_HOST_UNC:-\\wsl.localhost\Ubuntu\home\operator}\nuclei-templates:/home/valari/nuclei-templates:ro
+      # Mutable opencode runtime state: named volumes seeded from the host by
+      # scripts/bootstrap-opencode-volumes.sh (survives container recreate).
+      - opencode-share:/home/valari/.local/share/opencode
+      - opencode-state:/home/valari/.local/state/opencode
+      - opencode-cache:/home/valari/.cache/opencode
+
+volumes:
+  pgdata:
+  opencode-share:
+  opencode-state:
+  opencode-cache:

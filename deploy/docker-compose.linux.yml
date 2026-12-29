@@ -1,0 +1,16 @@
+# Native Linux Docker overlay: the base Compose file mounts host paths through
+# Docker Desktop/WSL2 UNC sources. On Linux use POSIX sources instead.
+#
+#   VALARI_HOST_HOME=/home/<you>   (edit .env)
+#   ./scripts/compose.sh -f deploy/docker-compose.linux.yml up -d --build
+#
+# The host must have opencode at $VALARI_HOST_HOME/.opencode/bin/opencode and
+# the optional skills/tools/templates below; the app itself works without them.
+services:
+  valari:
+    volumes:
+      - ${VALARI_HOST_HOME:-/home/operator}/.opencode/bin/opencode:/usr/local/bin/opencode:ro
+      - ${VALARI_HOST_HOME:-/home/operator}/.config/opencode:/home/valari/.config/opencode
+      - ${VALARI_HOST_HOME:-/home/operator}/.agents/skills:/skills:ro
+      - ${VALARI_HOST_HOME:-/home/operator}/go/bin:/opt/valari-tools:ro
+      - ${VALARI_HOST_HOME:-/home/operator}/nuclei-templates:/home/valari/nuclei-templates:ro
