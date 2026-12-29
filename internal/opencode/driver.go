@@ -14,8 +14,9 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
+
+	"github.com/dhinesh2411/valari/internal/procutil"
 )
 
 // CLIRunner executes `opencode run --standalone --format json`.
@@ -63,14 +64,8 @@ func (r *CLIRunner) Run(ctx context.Context, spec SessionSpec, sink Sink) (Resul
 	cmd := exec.CommandContext(runCtx, r.Bin, args...)
 	cmd.Dir = spec.Workspace
 	cmd.Env = spec.Env
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	procutil.Configure(cmd)
 	cmd.WaitDelay = 2 * time.Second
-	cmd.Cancel = func() error {
-		if cmd.Process == nil {
-			return nil
-		}
-		return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-	}
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {

@@ -13,6 +13,7 @@ const base = (process.env.VALARI_URL || "http://127.0.0.1:8080").replace(/\/+$/,
 const user = process.env.VALARI_USER || "admin"
 const password = process.env.VALARI_PASSWORD || ""
 const chrome = process.env.CHROME_PATH || "/usr/bin/chromium"
+const theme = process.env.VALARI_SCREENSHOT_THEME || "light"
 const here = dirname(fileURLToPath(import.meta.url))
 const outDir = process.env.VALARI_SCREENSHOT_DIR || join(here, "..", "docs", "screenshots")
 if (!password) {
@@ -23,13 +24,19 @@ await mkdir(outDir, { recursive: true })
 
 const browser = await chromium.launch({ executablePath: chrome, headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] })
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
+await ctx.addInitScript((t) => {
+  try { localStorage.setItem("valari_theme", t) } catch {}
+}, theme)
 const page = await ctx.newPage()
 const shot = async (name) => {
   await page.screenshot({ path: join(outDir, name) })
   console.log("captured", name)
 }
 
-await page.goto(base + "/", { waitUntil: "networkidle" })
+await page.goto(base + "/", { waitUntil: "domcontentloaded" })
+await page.evaluate((t) => { try { localStorage.setItem("valari_theme", t) } catch {} document.documentElement.dataset.theme = t; document.documentElement.style.colorScheme = t }, theme)
+await page.reload({ waitUntil: "networkidle" })
+await page.waitForTimeout(300)
 await shot("01-login.png")
 await page.getByLabel("Username").fill(user)
 await page.getByLabel("Password").fill(password)

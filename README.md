@@ -14,10 +14,10 @@ policy decides what is allowed.
 [![License: MIT](https://img.shields.io/badge/License-MIT-5eead4.svg)](LICENSE)
 [![Go 1.26+](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](https://go.dev)
 [![Next.js 15](https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs)](web)
-[![Android 8+](https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white)](android)
+[![Platforms: Linux | macOS | Windows | Android](https://img.shields.io/badge/Platforms-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Android-5eead4)](docs/PLATFORMS.md)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](deploy/docker-compose.yml)
 
-[Features](#-features) · [Why Valari](#-why-valari) · [Benchmarks](#-benchmarks) · [Quick start](#-quick-start) · [Android + Termux](#-android--termux) · [Docs](#-documentation)
+[Features](#-features) · [Why Valari](#-why-valari) · [Benchmarks](#-benchmarks) · [Quick start](#-quick-start) · [Platforms](#-platforms) · [Docs](#-documentation)
 
 </div>
 
@@ -27,7 +27,9 @@ policy decides what is allowed.
 
 ---
 
-![Valari task overview](docs/screenshots/03-task-overview.png)
+![Valari task overview — light theme](docs/screenshots/03-task-overview.png)
+
+<sub>All console screenshots use Valari's light theme; dark mode is built in too.</sub>
 
 ## ✨ Features
 
@@ -91,9 +93,10 @@ policy decides what is allowed.
 - **Shared SSRF guard (`internal/netguard`)** for provider, MCP and recon HTTP
   clients; source scans restricted by a symlink-safe `VALARI_SOURCE_SCAN_ROOTS`
   allowlist.
-- **Android companion app** — hardened WebView client with bundled
-  `arm64-v8a`/`x86_64` backend binaries and a **Termux local backend** flow:
-  runs Valari + a private Unix-socket PostgreSQL on the phone without root.
+- **Cross-platform deployment** — native `valari` builds for **Linux
+  (amd64/arm64), macOS (Intel/Apple Silicon), Windows (x64/ARM64)** and Docker
+  Compose, plus an **Android companion** with bundled Termux backend binaries
+  for on-device local operation without root.
 
 ## 📸 Product tour
 
@@ -126,7 +129,7 @@ around autonomous testing**:
 | Immutable evidence + verification + attack/control proof | ✅ | ◐ | ◐ raw findings |
 | Coverage ledger + endpoint × class × identity matrix | ✅ | — | ◐ |
 | Model-agnostic, self-hosted, no default model | ✅ | ◐ | — |
-| Runs on phone via Termux local backend | ✅ | — | — |
+| Cross-platform: Linux, macOS, Windows, Android + Termux local backend | ✅ | — | — |
 | Open source (MIT) with reproducible benchmarks | ✅ | — | ◐ |
 
 **The short version:** Valari makes the model a replaceable worker inside a
@@ -151,7 +154,7 @@ Full methodology and raw output: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 | Release gate scorecard | Result |
 |---|---|
-| Go unit + embedded-Postgres integration tests | **PASS** — 443 tests, 28 packages ok, 0 failures |
+| Go unit + embedded-Postgres integration tests | **PASS** — 445 tests, 29 packages ok, 0 failures |
 | Race detector (`httpapi`, `orchestrator`) | **PASS** — 0 races |
 | `go vet` + `gofmt` | **PASS** — clean |
 | End-to-end smoke suite | **PASS** — 32/32 checks |
@@ -160,8 +163,13 @@ Full methodology and raw output: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 | Android unit tests / lint / APK builds | **PASS** — 5/5 tests, 0 lint errors |
 
 - Local API health latency (300 requests, localhost): **p50 1.99 ms · p95 2.23 ms · ≈501 req/s**
+- **Test-site benchmark:** synthetic loopback vulnerable site with **16 planted
+  endpoints and 4 planted vulnerability patterns** → **16/16 routes discovered
+  (100%)** in 19 requests / **14.1 ms**, **13/13 gate policy probes passed
+  (100%)**, **≈1.07M scope evaluations/s** on the test-site URL.
 - Artifacts: `bin/valari` ≈24 MB (console embedded), `valari-proxy` ≈6.4 MB,
-  Android release APK ≈17 MB with arm64 + x86_64 Termux backend binaries.
+  platform archives (Linux/macOS/Windows, amd64+arm64) ~11–12 MB each, Android
+  release APK ≈17 MB with arm64 + x86_64 Termux backend binaries.
 - Core pure-package coverage: guardrail **86.7%**, toolcall **83.3%**,
   approval **80.2%**, egressproxy **79.7%**, scope **71.7%**.
 
@@ -213,12 +221,59 @@ findings, a completed task, sessions, graph nodes, approvals, recon routes,
 coverage matrix cells, task notes and an attack chain. Everything is prefixed
 `DEMO -` so it is never confused with live evidence.
 
-## 🤖 Android + Termux
+## 🖥 Platforms
+
+Valari ships for **Linux, macOS, Windows and Android** — not just mobile.
+Full platform notes and per-OS instructions: [docs/PLATFORMS.md](docs/PLATFORMS.md).
+
+| Platform | Server (`valari`) | Docker sandbox + proxy | Browser bridge | Android companion |
+|---|---|---|---|---|
+| **Linux** amd64 / arm64 | ✅ native `.tar.gz` | ✅ | ✅ | connects remotely |
+| **macOS** Intel / Apple Silicon | ✅ native `.tar.gz` | ✅ Docker Desktop | ✅ | connects remotely |
+| **Windows** 10/11 x64 / ARM64 | ✅ `valari.exe` `.zip` | ✅ Docker Desktop / WSL2 | ✅ | connects remotely |
+| **Android** 8+ arm64 / x86_64 | ✅ in Termux | — | — | ✅ APK + Termux local backend |
+
+### Build / download all platforms
+
+```bash
+./scripts/build-platforms.sh dist/platforms   # or: make platforms
+# valari-2.6.0-linux-amd64.tar.gz    valari-2.6.0-linux-arm64.tar.gz
+# valari-2.6.0-darwin-amd64.tar.gz   valari-2.6.0-darwin-arm64.tar.gz
+# valari-2.6.0-windows-amd64.zip     valari-2.6.0-windows-arm64.zip
+```
+
+Each archive bundles `valari`, `valari-proxy`, README, SECURITY and LICENSE.
+The same server and embedded console run natively on Linux, macOS and Windows;
+`internal/procutil` handles process-group kill on Unix and `taskkill /T /F`
+process-tree cleanup on Windows.
+
+### Linux / macOS / Windows quick commands
+
+```bash
+# Linux or macOS (native)
+tar -xzf valari-2.6.0-linux-amd64.tar.gz   # or darwin-arm64 / darwin-amd64
+cd valari-2.6.0-linux-amd64 && ./valari -version
+
+# Windows (PowerShell)
+Expand-Archive .\valari-2.6.0-windows-amd64.zip -DestinationPath C:\valari
+C:\valari\valari-2.6.0-windows-amd64\valari.exe -version
+
+# Any OS with Docker Desktop / Docker Engine (recommended full lab)
+./scripts/gen-env.sh && ./scripts/compose.sh up -d --build
+```
+
+On Windows, use WSL2 or Git Bash for `scripts/*.sh` and shell-based worker
+tools, or run the server natively with PostgreSQL 16 and PowerShell/Git Bash
+CLIs. See [docs/PLATFORMS.md](docs/PLATFORMS.md) for environment setup on each
+OS.
+
+### Android + Termux
 
 The Android companion lives in [`android/`](android/README.md):
 
-- Connects to a remote Valari server with same-origin enforcement, file uploads,
-  self-signed TLS opt-in, authenticated blob report downloads and clear-site-data.
+- Connects to a remote Valari server (Linux/macOS/Windows/Docker/Android) with
+  same-origin enforcement, file uploads, self-signed TLS opt-in, authenticated
+  blob report downloads and clear-site-data.
 - **Local backend (Termux)**: bundles cross-compiled static backend binaries
   (`arm64-v8a`, `x86_64`) in the APK, exports them to shared storage with
   SHA-256, and drives Termux's `RUN_COMMAND` intent to initialize PostgreSQL on a
@@ -239,7 +294,7 @@ Manual Termux setup, architecture and security notes:
 ```mermaid
 flowchart LR
   subgraph Client["Operator surfaces"]
-    UI["Next.js console<br/>(embedded)"]
+    UI["Next.js console<br/>browser · Linux · macOS · Windows"]
     AND["Android client"]
     API_CLIENT["REST / SSE / CLI"]
   end
@@ -306,7 +361,8 @@ Deeper reading: [ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | Operations, deployment, recovery and troubleshooting |
 | [docs/FAILURE_MODES.md](docs/FAILURE_MODES.md) | Failure behavior and probes |
 | [docs/COMPARISON.md](docs/COMPARISON.md) | How Valari compares with other tool categories |
-| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Reproducible measurements and methodology |
+| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Reproducible micro + test-site measurements and methodology |
+| [docs/PLATFORMS.md](docs/PLATFORMS.md) | Linux, macOS, Windows and Android support, builds and run notes |
 | [deploy/termux/README.md](deploy/termux/README.md) | Local on-device backend in Termux |
 | [android/README.md](android/README.md) | Android APK build, features, local backend flow |
 | [SECURITY.md](SECURITY.md) | Authorized-use policy and vulnerability reporting |
@@ -345,6 +401,7 @@ web/                    Next.js 15 console (static export)
 android/                Android companion app (Java, AGP 9)
 browser-bridge/         Playwright browser bridge + screenshots
 deploy/                 Docker, sandbox images, Termux backend
+benchmarks/testsite/    loopback vulnerable test-site benchmark fixture
 db/migrations/          forward-only PostgreSQL migrations
 docs/                   architecture, API, reports, benchmarks, screenshots
 scripts/                build, env, smoke, benchmark and helper scripts

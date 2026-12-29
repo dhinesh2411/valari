@@ -36,6 +36,9 @@ security hardening.
   benchmarks (`docs/BENCHMARKS.md`, `scripts/bench.sh`), SECURITY and
   CONTRIBUTING guides, public CI, and internal/contest notes removed.
 
+- **Cross-platform support:** native server/proxy builds for Linux (amd64/arm64), macOS (Intel/Apple Silicon) and Windows (x64/ARM64) via `scripts/build-platforms.sh`; Windows process-tree cleanup uses `taskkill /T /F` and Unix uses process groups (`internal/procutil`); platform docs (`docs/PLATFORMS.md`), CI matrix for Ubuntu/macOS/Windows and archives in releases cover all desktop/server platforms alongside Android.
+- **Light-theme screenshots + test-site benchmark:** all documentation screenshots use Valari's light theme; `benchmarks/testsite` provides a reproducible loopback vulnerable-site benchmark (16/16 routes, 13/13 gate probes, ~1.07M scope evals/s).
+
 ## 2.5.0 — 2026-12-26
 
 Phase B: consent + budgets/cost controls, mechanical recon + command-derived

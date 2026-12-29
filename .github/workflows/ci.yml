@@ -88,6 +88,34 @@ jobs:
           node --test browser-bridge/session_key.test.mjs
           node --test browser-bridge/websocket_scope.test.mjs
 
+  platforms:
+    name: platforms (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: true
+      - name: Pure guardrail tests
+        run: go test ./internal/scope ./internal/toolcall ./internal/approval ./internal/guardrail ./internal/model ./internal/pricing ./internal/procutil -count=1
+      - name: Cross-platform archives (Linux, macOS, Windows)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          ./scripts/build-platforms.sh /tmp/valari-platforms
+          cd /tmp/valari-platforms && sha256sum -c SHA256SUMS
+      - name: Upload platform archives
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: valari-platforms
+          path: /tmp/valari-platforms
+
   smoke:
     runs-on: ubuntu-latest
     services:

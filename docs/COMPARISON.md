@@ -29,7 +29,7 @@ Legend: ✅ native/central to the product · ◐ partial, add-on or deployment-d
 | Bring-your-own model via opencode; no default model or vendor lock-in | ✅ | — | — | — | — | ◐ | — |
 | Self-hosted control plane with server-enforced RBAC and audit log | ✅ | ◐ | ✅ | ✅ | ◐ | ◐ | ✅ |
 | Scope-enforcing sandbox egress proxy with pinned DNS | ✅ | — | — | — | ◐ | — | — |
-| Android companion + on-device Termux backend | ✅ | — | — | — | — | — | — |
+| Linux, macOS, Windows + Android companion with on-device Termux backend | ✅ | — | — | — | — | — | — |
 | Open source (MIT) and reproducible local benchmarks | ✅ | — | ✅ | ✅ | — | ◐ | — |
 | Native HTTP interception / manual pentest workbench | ◐ via replay + browser tool + CLI tools | ✅ | ✅ | — | — | — | ✅ |
 

@@ -13,10 +13,10 @@ import (
 	"net/http"
 	"os/exec"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/dhinesh2411/valari/internal/netguard"
+	"github.com/dhinesh2411/valari/internal/procutil"
 )
 
 // Connection is the stored mcp_server_configs.connection shape.
@@ -74,7 +74,7 @@ func testStdio(parent context.Context, c Connection) ([]string, error) {
 	for k, v := range c.Environment {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	procutil.Configure(cmd)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -89,9 +89,7 @@ func testStdio(parent context.Context, c Connection) ([]string, error) {
 		return nil, err
 	}
 	defer func() {
-		if cmd.Process != nil {
-			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		}
+		_ = procutil.Kill(cmd)
 		_ = cmd.Wait()
 	}()
 	reader := bufio.NewReaderSize(stdout, 4<<20)

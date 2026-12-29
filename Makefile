@@ -2,7 +2,7 @@ SHELL := /bin/bash
 BIN   := bin/valari
 PKGS  := ./...
 
-.PHONY: build run web test test-unit vet fmt tidy migrate smoke seed clean bridge bridge-stop ui-smoke backup tools
+.PHONY: build run web test test-unit vet fmt tidy migrate smoke seed clean bridge bridge-stop ui-smoke backup tools platforms bench
 
 # Build the Next.js static export and embed it into the Go binary.
 web:
@@ -31,6 +31,12 @@ fmt:
 
 tidy:
 	go mod tidy
+
+platforms:
+	./scripts/build-platforms.sh dist/platforms
+
+bench:
+	./scripts/bench.sh
 
 # Apply migrations against VALARI_DATABASE_URL (server also does this at boot).
 migrate: build
